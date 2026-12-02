@@ -382,7 +382,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
             </CardHeader>
             <CardContent>
               <MlStudentSection studentId={studentId} />
-              <p className="mt-3 text-sm text-slate-700"><a className="underline" href={`/academic-records?studentId=${encodeURIComponent(studentId)}`}>Edit authorized academic records for this student</a></p>
+              <p className="mt-3 text-sm text-slate-700"><a className="underline" href={`/academic-records?studentId=${encodeURIComponent(student.studentNumber)}`}>Edit authorized academic records for this student</a></p>
             </CardContent>
           </Card>
           <Card>
