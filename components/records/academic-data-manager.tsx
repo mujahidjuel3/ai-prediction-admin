@@ -3,6 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { courseResultRequest, enrollmentChoices, studentChoices, summaryRequest, termChoices, type EnrollmentRecord } from "@/lib/academic-record-form";
 import { apiGet, apiPatch, apiPost } from "@/lib/api";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -20,11 +22,8 @@ interface Completeness {
   trainingBlocked: boolean;
   note: string;
 }
-interface EnrollmentRow {
-  id: string;
+interface EnrollmentRow extends EnrollmentRecord {
   status: string;
-  student: { studentNumber: string; name: string };
-  offering: { section: string; course: { code: string; name: string }; term: { code: string } };
   courseResult: { letterGrade: string | null; calculationVersion: string } | null;
 }
 interface ImportJob { id: string; status: string; totalRows: number; validRows: number; errorCount: number; createdAt: string; committedAt: string | null }
@@ -105,14 +104,13 @@ export function AcademicDataManager() {
   async function saveResult(event: FormEvent) {
     event.preventDefault();
     setError("");
+    const request = courseResultRequest(result);
+    if (!request.ok) {
+      setError(request.error);
+      return;
+    }
     try {
-      await apiPost("/academic-records/course-results", {
-        enrollmentId: result.enrollmentId,
-        letterGrade: result.letterGrade || undefined,
-        gradePoint: result.gradePoint === "" ? undefined : Number(result.gradePoint),
-        percentage: result.percentage === "" ? undefined : Number(result.percentage),
-        confirmReplace: result.confirmReplace,
-      });
+      await apiPost("/academic-records/course-results", request.body);
       setMessage("The recorded course result was saved. No missing value was invented.");
       await load();
     } catch (cause) {
@@ -123,14 +121,13 @@ export function AcademicDataManager() {
   async function saveSummary(event: FormEvent) {
     event.preventDefault();
     setError("");
+    const request = summaryRequest(summary);
+    if (!request.ok) {
+      setError(request.error);
+      return;
+    }
     try {
-      await apiPost("/academic-records/summaries", {
-        studentId: summary.studentId,
-        termId: summary.termId,
-        gpa: summary.gpa === "" ? undefined : Number(summary.gpa),
-        cgpa: summary.cgpa === "" ? undefined : Number(summary.cgpa),
-        confirmReplace: summary.confirmReplace,
-      });
+      await apiPost("/academic-records/summaries", request.body);
       setMessage("The recorded GPA or CGPA was saved under MANUAL-ENTRY-v1.");
       await load();
     } catch (cause) {
@@ -196,7 +193,7 @@ export function AcademicDataManager() {
           <CardHeader><CardTitle>Record a course result</CardTitle><CardDescription>An existing result is kept unless replacement is confirmed.</CardDescription></CardHeader>
           <CardContent>
             <form className="space-y-2" onSubmit={(event) => void saveResult(event)}>
-              <Input value={result.enrollmentId} onChange={(event) => setResult({ ...result, enrollmentId: event.target.value })} placeholder="Enrollment ID" aria-label="Enrollment ID" required />
+              <Select id="course-result-enrollment" label="Enrollment" value={result.enrollmentId} onChange={(event) => setResult({ ...result, enrollmentId: event.target.value })} options={[{ value: "", label: "Select an enrollment" }, ...enrollmentChoices(rows)]} />
               <Input value={result.letterGrade} onChange={(event) => setResult({ ...result, letterGrade: event.target.value })} placeholder="Letter grade" aria-label="Letter grade" />
               <Input value={result.gradePoint} onChange={(event) => setResult({ ...result, gradePoint: event.target.value })} placeholder="Grade point" aria-label="Grade point" />
               <Input value={result.percentage} onChange={(event) => setResult({ ...result, percentage: event.target.value })} placeholder="Percentage" aria-label="Percentage" />
@@ -209,8 +206,8 @@ export function AcademicDataManager() {
           <CardHeader><CardTitle>Record GPA or CGPA</CardTitle><CardDescription>Stored separately as MANUAL-ENTRY-v1. Calculated summaries are not overwritten.</CardDescription></CardHeader>
           <CardContent>
             <form className="space-y-2" onSubmit={(event) => void saveSummary(event)}>
-              <Input value={summary.studentId} onChange={(event) => setSummary({ ...summary, studentId: event.target.value })} placeholder="Student ID" aria-label="Student ID" required />
-              <Input value={summary.termId} onChange={(event) => setSummary({ ...summary, termId: event.target.value })} placeholder="Term ID" aria-label="Term ID" required />
+              <Select id="summary-student" label="Student" value={summary.studentId} onChange={(event) => setSummary({ ...summary, studentId: event.target.value })} options={[{ value: "", label: "Select a student" }, ...studentChoices(rows)]} />
+              <Select id="summary-term" label="Term" value={summary.termId} onChange={(event) => setSummary({ ...summary, termId: event.target.value })} options={[{ value: "", label: "Select a term" }, ...termChoices(rows)]} />
               <Input value={summary.gpa} onChange={(event) => setSummary({ ...summary, gpa: event.target.value })} placeholder="GPA" aria-label="GPA" />
               <Input value={summary.cgpa} onChange={(event) => setSummary({ ...summary, cgpa: event.target.value })} placeholder="CGPA" aria-label="CGPA" />
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={summary.confirmReplace} onChange={(event) => setSummary({ ...summary, confirmReplace: event.target.checked })} />Confirm replacement of the manual GPA record</label>
