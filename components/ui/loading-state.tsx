@@ -7,7 +7,7 @@ interface LoadingStateProps {
 export function LoadingState({ label = "Loading administration data" }: LoadingStateProps) {
   return (
     <div
-      className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500"
+      className="flex items-center justify-center gap-2 py-16 text-sm leading-5 text-slate-600"
       role="status"
       aria-live="polite"
     >

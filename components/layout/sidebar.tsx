@@ -61,7 +61,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-semibold text-slate-900">{APP_NAME}</span>
-              <span className="block truncate text-[11px] text-slate-500">
+              <span className="block truncate text-xs leading-4 text-slate-600">
                 Local administration
               </span>
             </span>
@@ -80,7 +80,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="mb-4">
-              <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              <p className="px-3 pb-2 text-xs font-medium uppercase tracking-wide text-slate-600">
                 {group.label}
               </p>
               <ul className="space-y-1">

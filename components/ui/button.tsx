@@ -10,12 +10,12 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-white hover:bg-[#1d4ed8] disabled:bg-slate-300",
-  secondary: "bg-slate-900 text-white hover:bg-slate-800 disabled:bg-slate-300",
+  primary: "bg-primary text-white hover:bg-[#1d4ed8] disabled:bg-slate-200 disabled:text-slate-600",
+  secondary: "bg-slate-900 text-white hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-600",
   outline:
-    "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:text-slate-400",
-  ghost: "text-slate-700 hover:bg-slate-100 disabled:text-slate-400",
-  danger: "bg-danger text-white hover:bg-[#b91c1c] disabled:bg-slate-300",
+    "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:text-slate-500",
+  ghost: "text-slate-700 hover:bg-slate-100 disabled:text-slate-500",
+  danger: "bg-danger text-white hover:bg-[#b91c1c] disabled:bg-slate-200 disabled:text-slate-600",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

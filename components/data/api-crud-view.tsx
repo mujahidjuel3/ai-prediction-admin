@@ -25,13 +25,17 @@ export interface CrudColumn<T> { label: string; value: (row: T) => ReactNode; so
 interface ApiRecord { id: string; }
 interface AccountLinkConfig<T> { endpointFor: (row: T) => string; users: LinkableAccount[]; linked: (row: T) => boolean; roleLabel: string; }
 
-export function ApiCrudView<T extends ApiRecord>({ title, description, endpoint, writeEndpoint = endpoint, fields, columns, makePayload, deactivate = false, reactivate = false, accountLink, refreshToken = 0 }: {
+export function ApiCrudView<T extends ApiRecord>({ title, description, endpoint, writeEndpoint = endpoint, fields, columns, makePayload, deactivate = false, reactivate = false, accountLink, refreshToken = 0, singlePage = false, controlledSearch, onCreated }: {
   title: string; description: string; endpoint: string; writeEndpoint?: string; fields: CrudField<T>[]; columns: CrudColumn<T>[];
   makePayload?: (values: Record<string, string>, editing: boolean) => unknown; deactivate?: boolean; reactivate?: boolean; accountLink?: AccountLinkConfig<T>;
   /** Increment to force a list reload (for example after CSV import). */
   refreshToken?: number;
+  /** Load one server page and use its filtered total. */
+  singlePage?: boolean;
+  controlledSearch?: { value: string; onChange: (value: string) => void; label: string; placeholder?: string; onPageChange: (page: number) => void };
+  onCreated?: (values: Record<string, string>) => void;
 }) {
-  const { items, loading, error, reload } = useApiList<T>(endpoint);
+  const { items, meta, loading, error, reload } = useApiList<T>(endpoint, singlePage);
   useEffect(() => { if (refreshToken > 0) void reload(); }, [refreshToken, reload]);
   const [editing, setEditing] = useState<T | null>(null);
   const [open, setOpen] = useState(false);
@@ -47,7 +51,7 @@ export function ApiCrudView<T extends ApiRecord>({ title, description, endpoint,
   const [linkValues, setLinkValues] = useState({ accountMode: "" as "" | "CREATE" | "LINK", email: "", initialPassword: "", userId: "" });
   const [linkError, setLinkError] = useState("");
   const visible = useMemo(() => {
-    const filtered = items.filter((row) => JSON.stringify(row).toLowerCase().includes(query.toLowerCase()));
+    const filtered = controlledSearch ? items : items.filter((row) => JSON.stringify(row).toLowerCase().includes(query.toLowerCase()));
     const column = columns.find((candidate) => candidate.label === sortKey && candidate.sortValue);
     if (!column?.sortValue) return filtered;
     return [...filtered].sort((left, right) => {
@@ -56,7 +60,7 @@ export function ApiCrudView<T extends ApiRecord>({ title, description, endpoint,
       const compared = typeof a === "number" && typeof b === "number" ? a - b : String(a ?? "").localeCompare(String(b ?? ""), undefined, { numeric: true, sensitivity: "base" });
       return sortDirection === "asc" ? compared : -compared;
     });
-  }, [items, query, columns, sortDirection, sortKey]);
+  }, [items, query, columns, sortDirection, sortKey, controlledSearch]);
   const pagination = usePagination(visible, 10);
   const setPage = pagination.setPage;
   useEffect(() => { setPage(1); }, [query, setPage]);
@@ -75,7 +79,10 @@ export function ApiCrudView<T extends ApiRecord>({ title, description, endpoint,
     const invalidNumber = activeFields.find((field) => field.type === "number" && values[field.name] !== "" && (!Number.isFinite(Number(values[field.name])) || (field.min !== undefined && Number(values[field.name]) < field.min) || (field.max !== undefined && Number(values[field.name]) > field.max)));
     if (invalidNumber) { setFieldErrors({ [invalidNumber.name]: `${invalidNumber.label} is outside the allowed range.` }); setBusy(false); return; }
     const payload = makePayload ? makePayload(values, Boolean(editing)) : values;
-    if (editing) await apiPatch(`${writeEndpoint}/${editing.id}`, payload); else await apiPost(writeEndpoint, payload);
+    if (editing) await apiPatch(`${writeEndpoint}/${editing.id}`, payload); else {
+      await apiPost(writeEndpoint, payload);
+      onCreated?.(values);
+    }
     setOpen(false);
     setValues({});
     const refreshed = await reload();
@@ -119,12 +126,12 @@ export function ApiCrudView<T extends ApiRecord>({ title, description, endpoint,
   return <div className="space-y-4">
     <PageHeader title={title} description={description} actions={<Button disabled={busy} onClick={() => begin()}><Plus className="h-4 w-4" />Add {title.toLowerCase().replace(/s$/, "")}</Button>} />
     {message ? <p role="status" className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm">{message}</p> : null}
-    <Input label="Search loaded records" value={query} onChange={(event) => setQuery(event.target.value)} />
-    {loading ? <LoadingState label={`Loading ${title.toLowerCase()}`} /> : error ? <ErrorState description={error} onRetry={() => void reload()} /> : visible.length === 0 ? <Card><EmptyState title={`No ${title.toLowerCase()} found`} description="Records from the database will appear here. Use Add to create a record." /></Card> : <Card><div className="overflow-x-auto"><Table><THead><TR>{columns.map((column) => column.sortValue ? <SortableHeader key={column.label} label={column.label} column={column.label} sortKey={sortKey} direction={sortDirection} onSort={changeSort} /> : <TH key={column.label}>{column.label}</TH>)}<TH>Actions</TH></TR></THead><TBody>{pagination.pagedItems.map((row) => {
+    {controlledSearch ? <Input label={controlledSearch.label} placeholder={controlledSearch.placeholder} value={controlledSearch.value} onChange={(event) => controlledSearch.onChange(event.target.value)} /> : <Input label="Search loaded records" value={query} onChange={(event) => setQuery(event.target.value)} />}
+    {loading ? <LoadingState label={`Loading ${title.toLowerCase()}`} /> : error ? <ErrorState description={error} onRetry={() => void reload()} /> : visible.length === 0 ? <Card><EmptyState title={`No ${title.toLowerCase()} found`} description={controlledSearch ? "No records match the current search and filters." : "Records from the database will appear here. Use Add to create a record."} /></Card> : <Card><div className="overflow-x-auto"><Table><THead><TR>{columns.map((column) => column.sortValue ? <SortableHeader key={column.label} label={column.label} column={column.label} sortKey={sortKey} direction={sortDirection} onSort={changeSort} /> : <TH key={column.label}>{column.label}</TH>)}<TH>Actions</TH></TR></THead><TBody>{(singlePage ? visible : pagination.pagedItems).map((row) => {
       const status = String((row as Record<string, unknown>).status ?? "").toUpperCase();
       const inactive = status === "INACTIVE";
       return <TR key={row.id}>{columns.map((column) => <TD key={column.label}>{column.value(row)}</TD>)}<TD><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => begin(row)}>Edit</Button>{accountLink&&!accountLink.linked(row)&&!inactive?<Button size="sm" variant="outline" disabled={busy} onClick={()=>{setLinkTarget(row);setLinkError("");setLinkValues({accountMode:"",email:"",initialPassword:"",userId:""});}}>Link account</Button>:null}{reactivate && inactive ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void restore(row)}>Reactivate</Button> : <Button size="sm" variant="ghost" className="text-danger" disabled={busy || inactive} onClick={() => void remove(row)}>{deactivate ? "Deactivate" : "Archive"}</Button>}</div></TD></TR>;
-    })}</TBody></Table></div><Pagination page={pagination.page} pageCount={pagination.pageCount} pageSize={pagination.pageSize} total={pagination.total} onPageChange={pagination.setPage} /></Card>}
+    })}</TBody></Table></div><Pagination page={singlePage && meta ? meta.page : pagination.page} pageCount={singlePage && meta ? Math.max(1, meta.totalPages) : pagination.pageCount} pageSize={singlePage && meta ? meta.pageSize : pagination.pageSize} total={singlePage && meta ? meta.total : pagination.total} onPageChange={singlePage && controlledSearch ? controlledSearch.onPageChange : pagination.setPage} /></Card>}
     <Dialog open={open} title={`${editing ? "Edit" : "Add"} ${title.toLowerCase().replace(/s$/, "")}`} onClose={() => { if (!busy) { setOpen(false); setValues({}); } }}>
       <form className="space-y-3" onSubmit={(event) => void save(event)}>{formError ? <p role="alert" className="text-sm text-danger">{formError}</p> : null}
         {fields.filter((field) => (!field.createOnly || !editing) && (!field.editOnly || editing) && (!field.visibleWhen || values[field.visibleWhen.field] === field.visibleWhen.value)).map((field) => field.type === "select" ? <div key={field.name}><Select id={`crud-${field.name}`} label={field.label} hint={field.hint} value={values[field.name] ?? ""} required={field.required || (field.requiredWhen ? values[field.requiredWhen.field] === field.requiredWhen.value : false)} onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))} options={[{ label: `Select ${field.label.toLowerCase()}`, value: "" }, ...(field.options ?? [])]} />{fieldErrors[field.name]?<p role="alert" className="mt-1 text-xs text-danger">{fieldErrors[field.name]}</p>:null}</div> : <Input key={field.name} id={`crud-${field.name}`} label={field.label} hint={field.hint} type={field.type ?? "text"} required={field.required || (field.requiredWhen ? values[field.requiredWhen.field] === field.requiredWhen.value : false)} min={field.min} max={field.max} step={field.step} minLength={field.minLength} maxLength={field.maxLength} value={values[field.name] ?? ""} error={fieldErrors[field.name]} onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))} />)}

@@ -15,7 +15,7 @@ export function Input({ label, hint, error, id, className, ...props }: InputProp
   return (
     <div className="flex w-full min-w-0 flex-col gap-1.5">
       {label ? (
-        <label htmlFor={id} className="text-sm font-medium text-slate-700">
+        <label htmlFor={id} className="text-[13px] font-medium leading-5 text-slate-700">
           {label}
         </label>
       ) : null}
@@ -24,14 +24,14 @@ export function Input({ label, hint, error, id, className, ...props }: InputProp
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          "h-10 w-full rounded-md border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+          "h-10 w-full rounded-md border bg-white px-3 text-sm leading-5 text-slate-900 placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
           error ? "border-danger" : "border-slate-200",
           className,
         )}
         {...props}
       />
       {hint ? (
-        <p id={hintId} className="text-xs text-slate-500">
+        <p id={hintId} className="text-xs leading-4 text-slate-600">
           {hint}
         </p>
       ) : null}

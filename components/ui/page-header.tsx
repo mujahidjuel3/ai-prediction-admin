@@ -12,9 +12,9 @@ export function PageHeader({ title, description, actions, className }: PageHeade
   return (
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}>
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">{title}</h1>
+        <h1 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900 md:text-3xl">{title}</h1>
         {description ? (
-          <p className="mt-1 max-w-3xl text-sm text-slate-500">{description}</p>
+          <p className="mt-1.5 max-w-3xl text-[13px] leading-5 text-slate-600">{description}</p>
         ) : null}
       </div>
       {actions ? (

@@ -4,13 +4,13 @@ import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from "react";
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
     <div className="w-full max-w-full overflow-x-auto">
-      <table className={cn("w-full min-w-[760px] text-left text-sm", className)} {...props} />
+      <table className={cn("w-full min-w-[760px] text-left text-sm leading-5", className)} {...props} />
     </div>
   );
 }
 
 export function THead(props: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className="bg-slate-50 text-xs text-slate-500" {...props} />;
+  return <thead className="bg-slate-50 text-[13px] leading-5 text-slate-600" {...props} />;
 }
 
 export function TBody(props: HTMLAttributes<HTMLTableSectionElement>) {

@@ -18,9 +18,13 @@ interface Summary {
   courses: number;
   offerings: number;
   openAlerts: number;
-  demoData?: boolean;
-  demoRiskCounts?: { LOW: number; MEDIUM: number; HIGH: number } | null;
-  demoDisclaimer?: string | null;
+  academicSummaries: number;
+}
+interface RiskSummary {
+  engine: string;
+  thresholdApproval: string;
+  emailEnabled: boolean;
+  openAlerts: number;
 }
 interface Analytics {
   studentCount: number;
@@ -31,6 +35,7 @@ interface Analytics {
 export function DashboardView() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [risk, setRisk] = useState<RiskSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
@@ -43,6 +48,11 @@ export function DashboardView() {
       ]);
       setSummary(s.data);
       setAnalytics(a.data);
+      try {
+        setRisk((await apiGet<RiskSummary>("/academic-risk/summary")).data);
+      } catch {
+        setRisk(null);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load dashboard data.");
     } finally {
@@ -60,7 +70,7 @@ export function DashboardView() {
     <div className="space-y-6">
       <PageHeader
         title="Administration overview"
-        description="Live counts from the Academic Sentinel database. Demo-risk metrics are labeled DEMO / SYNTHETIC when present."
+        description="Live counts from the Academic Sentinel database."
       />
       {loading ? (
         <LoadingState label="Loading database summary" />
@@ -68,11 +78,6 @@ export function DashboardView() {
         <ErrorState description={error} onRetry={() => void load()} />
       ) : summary && analytics ? (
         <>
-          {summary.demoData && summary.demoRiskCounts ? (
-            <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-              <strong className="font-semibold">DEMO DATA</strong> — {summary.demoDisclaimer ?? "Synthetic demonstration outputs only."}
-            </p>
-          ) : null}
           <section className="grid grid-cols-1 gap-4 xs:grid-cols-2 xl:grid-cols-3">
             <StatCard label="Students" value={summary.students} icon={Users} href="/students" />
             <StatCard label="Teachers" value={summary.teachers} icon={GraduationCap} href="/teachers" />
@@ -80,14 +85,17 @@ export function DashboardView() {
             <StatCard label="Courses" value={summary.courses} icon={BookOpen} href="/courses" />
             <StatCard label="Offerings" value={summary.offerings} icon={BookOpen} href="/courses" />
             <StatCard label="Open alerts" value={summary.openAlerts} icon={BellRing} href="/alerts" />
+            <StatCard label="Academic summaries" value={summary.academicSummaries} icon={BookOpen} href="/students" />
           </section>
-          {summary.demoRiskCounts ? (
-            <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <StatCard label="Demo low risk" value={summary.demoRiskCounts.LOW} icon={ShieldAlert} href="/predictions" />
-              <StatCard label="Demo medium risk" value={summary.demoRiskCounts.MEDIUM} icon={ShieldAlert} href="/predictions" />
-              <StatCard label="Demo high risk" value={summary.demoRiskCounts.HIGH} icon={ShieldAlert} href="/predictions" />
-            </section>
-          ) : null}
+          {summary.academicSummaries === 0 ? (
+            <Card>
+              <CardContent className="pt-6">
+                <EmptyState title="No academic summaries stored" description="GPA, CGPA, attendance, and assessment summaries appear here only after they are calculated and saved. Demo calculation versions are excluded." />
+              </CardContent>
+            </Card>
+          ) : (
+            <p className="text-sm leading-5 text-slate-600">{summary.academicSummaries} stored institutional academic summaries. Demo calculation versions are excluded.</p>
+          )}
           <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card>
               <CardHeader>
@@ -97,8 +105,8 @@ export function DashboardView() {
               <CardContent>
                 {analytics.predictionCount === 0 ? (
                   <EmptyState
-                    title="No stored predictions"
-                    description="Run DEMO / SYNTHETIC predictions from the Predictions page when demo mode is enabled, or wait for an approved production model."
+                    title="No records available"
+                    description="No validated prediction records are stored for this institution."
                   />
                 ) : (
                   <p className="text-2xl font-semibold">{analytics.predictionCount} stored predictions</p>
@@ -136,13 +144,32 @@ export function DashboardView() {
               <CardTitle>
                 <span className="inline-flex items-center gap-2">
                   <ShieldAlert className="h-4 w-4" />
-                  Risk analytics
+                  Rule-Based Academic Risk Analysis
+                </span>
+              </CardTitle>
+              <CardDescription>Stored rule alerts only. This is not an ML prediction, and analysis does not send email.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {risk ? (
+                <p className="text-sm leading-5 text-slate-700">{risk.openAlerts} open or acknowledged rule alerts. Thresholds are {risk.thresholdApproval.replaceAll("_", " ")}. Email is disabled.</p>
+              ) : (
+                <EmptyState title="No risk summary available" description="Rule-alert counts could not be loaded. Institutional risk is not inferred on this page." />
+              )}
+              <Link className="mt-3 inline-flex text-sm font-medium text-primary" href="/alerts">Open alerts</Link>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <span className="inline-flex items-center gap-2">
+                  <ShieldAlert className="h-4 w-4" />
+                  Model risk distribution
                 </span>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-slate-600">
-                Demo risk distribution uses stored DEMO / SYNTHETIC predictions. Production risk analytics remain unavailable until university-approved models and policy are configured.
+              <p className="text-sm leading-5 text-slate-600">
+                ML risk distribution stays unavailable until an approved model exists. The rule engine above is separate and does not create predictions.
               </p>
               <Link className="mt-3 inline-flex text-sm font-medium text-primary" href="/analytics">
                 Open analytics

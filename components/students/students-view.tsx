@@ -8,14 +8,25 @@ import { useApiList } from "@/lib/use-api-list";
 import type { LinkableAccount } from "@/types/user";
 import type { CreateStudentProfileRequest } from "@/types/student";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 interface Department { id: string; code: string; name: string; }
 interface Student { id: string; userId: string | null; studentNumber: string; name: string; email: string | null; departmentId: string; department: { code: string; name: string }; enrollmentYear: number; status: string; }
 
 export function StudentsView({ initialQuery = "" }: { initialQuery?: string }) {
   const [statusFilter, setStatusFilter] = useState<"ACTIVE" | "INACTIVE" | "ALL">("ACTIVE");
+  const [departmentId, setDepartmentId] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
+  const [page, setPage] = useState(1);
   const [refreshToken, setRefreshToken] = useState(0);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
   const { items: departments } = useApiList<Department>("/departments");
   const { items: linkableUsers } = useApiList<LinkableAccount>("/users/linkable?role=STUDENT");
   const fields: CrudField<Student>[] = [
@@ -52,22 +63,36 @@ export function StudentsView({ initialQuery = "" }: { initialQuery?: string }) {
     { label: "Profile", value: (row) => <Link href={`/students/${row.id}`} className="font-medium text-primary">View</Link> },
   ];
   const endpoint = useMemo(
-    () => `/students${apiQuery({ q: initialQuery, page: 1, pageSize: 100, status: statusFilter })}`,
-    [initialQuery, statusFilter],
+    () => `/students${apiQuery({ q: debouncedQuery, page, pageSize: 25, status: statusFilter, departmentId: departmentId || undefined })}`,
+    [debouncedQuery, page, statusFilter, departmentId],
   );
+  function showCreatedStudent(values: Record<string, string>) {
+    const name = values.name.trim();
+    setQuery(name);
+    setDebouncedQuery(name);
+    setPage(1);
+  }
   return (
     <div className="space-y-6">
       <StudentCsvImport onCommitted={() => setRefreshToken((value) => value + 1)} />
-      <Select
-        label="Status filter"
-        value={statusFilter}
-        onChange={(event) => setStatusFilter(event.target.value as "ACTIVE" | "INACTIVE" | "ALL")}
-        options={[
-          { label: "Active students", value: "ACTIVE" },
-          { label: "Inactive students", value: "INACTIVE" },
-          { label: "All students", value: "ALL" },
-        ]}
-      />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Select
+          label="Department"
+          value={departmentId}
+          onChange={(event) => { setDepartmentId(event.target.value); setPage(1); }}
+          options={[{ label: "All departments", value: "" }, ...departments.map((department) => ({ label: `${department.code} · ${department.name}`, value: department.id }))]}
+        />
+        <Select
+          label="Status filter"
+          value={statusFilter}
+          onChange={(event) => { setStatusFilter(event.target.value as "ACTIVE" | "INACTIVE" | "ALL"); setPage(1); }}
+          options={[
+            { label: "Active students", value: "ACTIVE" },
+            { label: "Inactive students", value: "INACTIVE" },
+            { label: "All students", value: "ALL" },
+          ]}
+        />
+      </div>
       <ApiCrudView
         title="Students"
         description="Create academic profiles without a login account (recommended in production), link an existing Student account, or use local-development password create. CSV import uses the same headers as the Student directory report."
@@ -76,6 +101,15 @@ export function StudentsView({ initialQuery = "" }: { initialQuery?: string }) {
         fields={fields}
         columns={columns}
         refreshToken={refreshToken}
+        singlePage
+        controlledSearch={{
+          value: query,
+          onChange: setQuery,
+          onPageChange: setPage,
+          label: "Search students",
+          placeholder: "Name, student number, or email",
+        }}
+        onCreated={showCreatedStudent}
         makePayload={(v, editing) => {
           if (editing) return { studentNumber: v.studentNumber.trim(), name: v.name.trim(), ...(v.profileEmail.trim() ? { email: v.profileEmail.trim() } : {}), departmentId: v.departmentId, enrollmentYear: Number(v.enrollmentYear) };
           const profile = { studentNumber: v.studentNumber.trim(), name: v.name.trim(), departmentId: v.departmentId, enrollmentYear: Number(v.enrollmentYear) };

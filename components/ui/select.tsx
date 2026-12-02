@@ -29,7 +29,7 @@ export function Select({
   return (
     <div className="flex w-full min-w-0 flex-col gap-1.5">
       {label ? (
-        <label htmlFor={id} className="text-sm font-medium text-slate-700">
+        <label htmlFor={id} className="text-[13px] font-medium leading-5 text-slate-700">
           {label}
         </label>
       ) : null}
@@ -51,7 +51,7 @@ export function Select({
         ))}
       </select>
       {hint ? (
-        <p id={hintId} className="text-xs text-slate-500">
+        <p id={hintId} className="text-xs leading-4 text-slate-600">
           {hint}
         </p>
       ) : null}
