@@ -15,7 +15,7 @@ export default function AdminError({
       description={
         error.digest
           ? `The page failed to render. Reference ${error.digest}.`
-          : "The page failed to render. Mock administration data should load without a backend."
+          : "The page failed to render. Check your connection to the API and try again."
       }
       onRetry={reset}
     />

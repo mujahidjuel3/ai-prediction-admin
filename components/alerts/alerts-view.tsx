@@ -13,7 +13,16 @@ import { useState } from "react";
 
 interface Alert { id:string; category:string; severity:string; reason:string; recommendation:string|null; status:string; createdAt:string; resolvedAt:string|null; student:{id:string;studentNumber:string;name:string}; term:{label:string}; }
 interface Term { id: string; label: string; code: string; }
-interface AnalysisResult { alertsCreated: number; notificationsCreated: number; emailSent: boolean; thresholdApproval: string; }
+interface AnalysisResult {
+  alertsCreated: number;
+  notificationsCreated: number;
+  alertsWouldCreate?: number;
+  notificationsWouldCreate?: number;
+  emailSent: boolean;
+  thresholdApproval: string;
+  persistence?: "dry_run" | "persisted";
+  message?: string;
+}
 
 function classification(alert: Alert): string {
   if (!alert.recommendation) return alert.severity;
@@ -37,7 +46,12 @@ export function AlertsView() {
     try {
       const result = await apiPost<AnalysisResult>("/academic-risk/analyze", { termId });
       const refreshed = await reload();
-      setFeedback(`Rule-based analysis finished. ${result.data.alertsCreated} new alerts, ${result.data.notificationsCreated} admin inbox notices. No email was sent. Thresholds are ${result.data.thresholdApproval.replaceAll("_", " ")}.${refreshed.ok ? "" : ` List refresh failed: ${refreshed.error}`}`);
+      const data = result.data;
+      const dryRun = data.persistence === "dry_run" || data.thresholdApproval !== "approved";
+      const summary = dryRun
+        ? `Dry-run preview only (thresholds pending approval). Would create ${data.alertsWouldCreate ?? 0} alerts and ${data.notificationsWouldCreate ?? 0} inbox notices. Nothing was persisted.`
+        : `${data.alertsCreated} new alerts, ${data.notificationsCreated} admin inbox notices persisted.`;
+      setFeedback(`Rule-based analysis finished. ${summary} No email was sent. Thresholds are ${data.thresholdApproval.replaceAll("_", " ")}.${refreshed.ok ? "" : ` List refresh failed: ${refreshed.error}`}`);
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Unable to analyze this term.");
     } finally {
@@ -48,7 +62,7 @@ export function AlertsView() {
     <PageHeader title="Rule-Based Academic Risk Analysis" description="Alerts come from stored academic records and proposed thresholds that are pending admin approval. This is not an ML prediction. Analysis does not email students." />
     <Card className="space-y-3 p-4">
       <h2 className="text-lg font-semibold leading-6 text-slate-900">Analyze a term</h2>
-      <p className="text-[13px] leading-5 text-slate-600">Runs the rule engine for enrolled students in the selected term. An open or acknowledged alert for the same rule is not duplicated. Resolved alerts stay in history.</p>
+      <p className="text-[13px] leading-5 text-slate-600">Runs the rule engine for enrolled students in the selected term. While thresholds are pending approval, analysis is dry-run only and does not create alerts. After approval, open or acknowledged alerts for the same rule are not duplicated. Resolved alerts stay in history.</p>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <Select label="Academic term" value={termId} onChange={(event) => setTermId(event.target.value)} options={[{ label: "Select a term", value: "" }, ...terms.map((term) => ({ label: `${term.code} · ${term.label}`, value: term.id }))]} />
         <Button type="button" disabled={!termId || Boolean(busyId)} onClick={() => void analyze()}>{busyId === "analyze" ? "Analyzing…" : "Analyze term"}</Button>
