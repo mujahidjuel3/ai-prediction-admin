@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { apiGet, apiRequest } from "@/lib/api";
 import { RiskEmailPanel, riskEmailGateReasons, riskEmailResultMessage, type RiskEmailPreviewView } from "@/components/students/risk-email-panel";
+import { CandidatePredictionPanel } from "@/components/predictions/candidate-prediction-panel";
 import { MlStudentSection } from "@/components/predictions/ml-status-card";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -378,9 +379,10 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
           <Card>
             <CardHeader>
               <CardTitle>AI/ML prediction</CardTitle>
-              <CardDescription>Separate from rule-based academic risk. A probability is shown only when a validated model is approved.</CardDescription>
+              <CardDescription>The candidate score below is unvalidated and for admin demo review only. Institutional targets stay unavailable until a model is approved.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              <CandidatePredictionPanel studentId={studentId} />
               <MlStudentSection studentId={studentId} />
               <p className="mt-3 text-sm text-slate-700"><a className="underline" href={`/academic-records?studentId=${encodeURIComponent(student.studentNumber)}`}>Edit authorized academic records for this student</a></p>
             </CardContent>

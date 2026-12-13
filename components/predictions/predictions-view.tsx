@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { apiPost } from "@/lib/api";
+import { CandidatePredictionPanel } from "@/components/predictions/candidate-prediction-panel";
 import { MlStatusCard } from "@/components/predictions/ml-status-card";
 import { useApiList } from "@/lib/use-api-list";
 
@@ -62,6 +63,7 @@ export function PredictionsView() {
         title="Prediction history"
         description="Validated model outputs and human reviews stored for this institution. Rule-based risk analysis is separate. This page does not generate a prediction from an unvalidated model."
       />
+      <CandidatePredictionPanel />
       <MlStatusCard />
       {loading ? (
         <LoadingState label="Loading stored predictions" />
