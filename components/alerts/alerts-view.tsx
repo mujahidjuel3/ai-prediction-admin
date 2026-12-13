@@ -40,20 +40,20 @@ function classification(alert: Alert): string {
   }
 }
 
-export function AlertsView() {
+export function AlertsView({ role: sessionRole }: { role: string | null }) {
   const { items, loading, error, reload } = useApiList<Alert>("/alerts?page=1&pageSize=100");
   const { items: terms } = useApiList<Term>("/terms?page=1&pageSize=100");
   const [termId, setTermId] = useState("");
   const [busyId, setBusyId] = useState("");
   const [feedback, setFeedback] = useState("");
   const [actionError, setActionError] = useState("");
-  const [role, setRole] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(sessionRole);
   const [thresholdApproval, setThresholdApproval] = useState<string | null>(null);
   const [emailEnabled, setEmailEnabled] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void apiGet<SessionUser>("/auth/me").then((result) => setRole(result.data.role)).catch(() => setRole(null));
+      void apiGet<SessionUser>("/auth/me").then((result) => setRole(result.data.role)).catch(() => undefined);
       void apiGet<RiskSummary>("/academic-risk/summary").then((result) => {
         setThresholdApproval(result.data.thresholdApproval);
         setEmailEnabled(result.data.emailEnabled);
@@ -104,9 +104,7 @@ export function AlertsView() {
     <div className="space-y-4">
       <PageHeader
         title="Early Warning Alerts"
-        description={policyApproved
-          ? "Alerts come from stored academic records. An administrator can preview a rule-based risk email and confirm sending when delivery policy, consent, and the preview still match. Analyzing a term does not send email."
-          : "Alerts come from stored academic records. Risk email preview stays closed until institutional thresholds are approved. Analysis does not email students."}
+        description="Alerts come from stored academic records. An administrator can preview a rule-based risk email for an open or acknowledged alert. Confirm and send appears only when institutional thresholds, email policy, recipient consent, and the preview hash all allow it. Analyzing a term does not send email."
       />
       <Card className="space-y-3 p-4">
         <h2 className="text-lg font-semibold leading-6 text-slate-900">Analyze a term</h2>
@@ -115,7 +113,11 @@ export function AlertsView() {
           <Select label="Academic term" value={termId} onChange={(event) => setTermId(event.target.value)} options={[{ label: "Select a term", value: "" }, ...terms.map((term) => ({ label: `${term.code} · ${term.label}`, value: term.id }))]} />
           <Button type="button" disabled={!termId || Boolean(busyId)} onClick={() => void analyze()}>{busyId === "analyze" ? "Analyzing…" : "Analyze term"}</Button>
         </div>
-        {policyApproved ? <p className="text-[13px] leading-5 text-slate-600">{emailEnabled ? "Email delivery is enabled. Confirm send still requires a fresh preview, recipient consent, and an administrator session." : "Thresholds are approved. Confirm send stays closed until email delivery policy is enabled."}</p> : null}
+        <p className="text-[13px] leading-5 text-slate-600">{policyApproved
+          ? emailEnabled
+            ? "Email delivery is enabled. Confirm and send still requires a fresh preview, recipient consent, and an administrator session."
+            : "Thresholds are approved. Confirm and send stays closed until email delivery policy is enabled."
+          : "Institutional thresholds are still pending approval. Preview is available. Confirm and send stays closed."}</p>
       </Card>
       {feedback ? <p role="status" className="text-sm">{feedback}</p> : null}
       {actionError ? <p role="alert" className="text-sm text-danger">{actionError}</p> : null}
@@ -127,7 +129,6 @@ export function AlertsView() {
             const level = classification(alert);
             const showEmail = canPreviewRiskEmail({
               role,
-              thresholdApproval,
               status: alert.status,
               classification: level,
               termId: alert.term?.id,
