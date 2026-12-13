@@ -25,7 +25,7 @@ interface StudentOption {
 }
 
 const FALLBACK_DISCLAIMER =
-  "This experimental model estimates past course failure from attendance and assessment results. It is pending validation, is not a next-semester forecast, and is not a guarantee.";
+  "This AI/ML model estimates past course failure from attendance and assessment results. It is pending validation, is not a next-semester forecast, and is not a guarantee.";
 
 function errorMessage(cause: unknown): string {
   if (cause instanceof ApiError && (cause.status === 401 || cause.status === 403)) {
@@ -132,7 +132,7 @@ export function CandidatePredictionPanel({ studentId, embedded = false }: { stud
   }, [selectedId, attempt]);
 
   const validated = result?.validated === true && result.modelStatus === "validated";
-  const statusLabel = result ? candidateStatusLabel(result.modelStatus, result.validated) : "Experimental model";
+  const statusLabel = result ? candidateStatusLabel(result.modelStatus, result.validated) : "AI/ML Model";
   const recordsMissing = result?.modelStatus === "candidate_unavailable";
   const body = (
     <div className="space-y-4">
@@ -140,7 +140,7 @@ export function CandidatePredictionPanel({ studentId, embedded = false }: { stud
         <div className="min-w-0 space-y-1">
           {embedded ? null : <h2 className="text-lg font-semibold leading-6 text-slate-900">AI/ML Prediction</h2>}
           <p className="max-w-2xl text-sm leading-5 text-slate-600">
-            An estimate of past course failure from attendance and assessment results. It is pending validation and is not shown to students.
+            An estimate of past course failure from attendance and assessment results. Pending validation, and not shared with students.
           </p>
         </div>
         <StatusBadge label={statusLabel} validated={validated} />

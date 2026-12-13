@@ -23,7 +23,7 @@ describe("candidate prediction display", () => {
   it("labels the retrospective class without calling the model validated", () => {
     assert.equal(formatPredictedOutcome("0"), "Not flagged for course failure");
     assert.equal(formatPredictedOutcome("1"), "Flagged for course failure");
-    assert.equal(candidateStatusLabel("candidate_unvalidated", false), "Experimental model");
+    assert.equal(candidateStatusLabel("candidate_unvalidated", false), "AI/ML Model");
     assert.equal(candidateStatusLabel("candidate_unavailable", false), "Pending validation");
     assert.notEqual(candidateStatusLabel("candidate_unvalidated", false), "Validated");
   });

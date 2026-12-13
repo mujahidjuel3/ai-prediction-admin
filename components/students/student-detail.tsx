@@ -379,7 +379,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
           <Card>
             <CardHeader>
               <CardTitle>AI/ML Prediction</CardTitle>
-              <CardDescription>An experimental estimate of past course failure. It is pending validation and is not shown to the student.</CardDescription>
+              <CardDescription>An AI/ML estimate of past course failure. It is pending validation and is not shown to the student.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <CandidatePredictionPanel studentId={studentId} embedded />

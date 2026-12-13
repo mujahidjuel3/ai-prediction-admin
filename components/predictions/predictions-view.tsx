@@ -8,7 +8,7 @@ export function PredictionsView() {
     <div className="space-y-4">
       <PageHeader
         title="AI/ML Prediction"
-        description="Review an experimental result for one student. The score stays pending validation and is not shown to students."
+        description="Review an AI/ML result for one student. It is pending validation and is not shown to students."
       />
       <CandidatePredictionPanel />
     </div>

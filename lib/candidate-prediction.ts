@@ -42,7 +42,7 @@ export function formatPredictedOutcome(outcome: string | null | undefined): stri
 export function candidateStatusLabel(status: string, validated: boolean | undefined): string {
   if (validated === true && status === "validated") return "Validated";
   if (status === "candidate_unavailable" || status === "insufficient_data") return "Pending validation";
-  return "Experimental model";
+  return "AI/ML Model";
 }
 
 const TARGET_LABELS: Record<string, string> = {
