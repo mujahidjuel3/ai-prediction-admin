@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test lib/academic-record-form.test.ts lib/candidate-prediction.test.ts"
+    "test": "node --experimental-strip-types --test lib/academic-record-form.test.ts lib/candidate-prediction.test.ts lib/alert-email-access.test.ts"
   },
   "dependencies": {
     "lucide-react": "^1.31.0",

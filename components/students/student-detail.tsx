@@ -344,7 +344,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
                   {risk.alerts.length ? <ul className="divide-y divide-slate-100">{risk.alerts.map((alert) => <li key={alert.id} className="py-2">{alert.category} · {alert.status} · {new Date(alert.createdAt).toLocaleString()}</li>)}</ul> : <p>No stored rule alert for the latest term.</p>}
                   <RiskEmailPanel
                     gateReasons={canOfferSend ? [] : gateReasons}
-                    canOpenPreview={Boolean(actionableAlert)}
+                    canOpenPreview={Boolean(actionableAlert) && risk.analysis.thresholdApproval === "approved"}
                     canOfferSend={canOfferSend}
                     open={emailOpen}
                     loading={emailLoading}

@@ -97,9 +97,7 @@ export function RiskEmailPanel({
   return (
     <div className="space-y-2">
       {gateReasons.map((reason) => <p key={reason}>{reason}</p>)}
-      {canOfferSend ? <Button type="button" onClick={onOpen}>Send Alert Email</Button> : null}
-      {!canOfferSend && canOpenPreview ? <Button type="button" variant="outline" onClick={onOpen}>Review alert email</Button> : null}
-      {!canOfferSend && !canOpenPreview ? <p className="text-[13px] leading-5 text-slate-600">Send Alert Email is unavailable.</p> : null}
+      {canOfferSend || canOpenPreview ? <Button type="button" variant={canOfferSend ? "primary" : "outline"} onClick={onOpen}>Preview risk email</Button> : <p className="text-[13px] leading-5 text-slate-600">Risk email preview is unavailable.</p>}
       <Dialog
         open={open}
         title={confirmVisible ? "Send Alert Email" : "Alert email preview"}
