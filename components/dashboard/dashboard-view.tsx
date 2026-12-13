@@ -151,7 +151,7 @@ export function DashboardView() {
             </CardHeader>
             <CardContent>
               {risk ? (
-                <p className="text-sm leading-5 text-slate-700">{risk.openAlerts} open or acknowledged rule alerts. Thresholds are {risk.thresholdApproval.replaceAll("_", " ")}. Email is disabled.</p>
+                <p className="text-sm leading-5 text-slate-700">{risk.openAlerts} open or acknowledged rule alerts. Thresholds are {risk.thresholdApproval.replaceAll("_", " ")}. {risk.emailEnabled ? "Manual risk email can be sent after preview and confirmation." : "Email delivery is turned off."}</p>
               ) : (
                 <EmptyState title="No risk summary available" description="Rule-alert counts could not be loaded. Institutional risk is not inferred on this page." />
               )}

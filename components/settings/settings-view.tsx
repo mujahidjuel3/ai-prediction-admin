@@ -6,7 +6,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { apiGet, apiPatch } from "@/lib/api";
+import { apiGet, apiPatch, apiRequest } from "@/lib/api";
 import { useEffect, useState } from "react";
 
 interface Profile {
@@ -45,7 +45,7 @@ export function SettingsView() {
     if (!profile) return;
     setMessage("");
     try {
-      const result = await apiPatch<Profile>("/users/me", { name: profile.name, email: profile.email });
+      const result = await apiPatch<Profile>("/users/me", { name: profile.name });
       setProfile((current) => current ? { ...current, ...result.data } : current);
       setMessage("Profile saved to the database.");
     } catch (cause) {
@@ -77,7 +77,7 @@ export function SettingsView() {
             <CardContent>
               <form onSubmit={(event) => void saveProfile(event)} className="max-w-xl space-y-3">
                 <Input label="Name" value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} required />
-                <Input label="Email" type="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} required />
+                <Input label="Email" type="email" value={profile.email} readOnly />
                 <Button type="submit">Save profile</Button>
               </form>
             </CardContent>
@@ -96,9 +96,56 @@ export function SettingsView() {
               ))}
             </CardContent>
           </Card>
+          <SecurityCard onMessage={setMessage} />
         </>
       ) : null}
       {message ? <p role="status" className="text-sm leading-5 text-slate-600">{message}</p> : null}
     </div>
+  );
+}
+
+function SecurityCard({ onMessage }: { onMessage: (value: string) => void }) {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [nextEmail, setNextEmail] = useState("");
+  async function changePassword(event: React.FormEvent) {
+    event.preventDefault();
+    try {
+      await apiRequest("/auth/change-password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) });
+      setCurrentPassword("");
+      setNewPassword("");
+      onMessage("Password updated and other sessions were signed out.");
+    } catch (cause) {
+      onMessage(cause instanceof Error ? cause.message : "Unable to change password.");
+    }
+  }
+  async function changeEmail(event: React.FormEvent) {
+    event.preventDefault();
+    try {
+      await apiRequest("/auth/email-change", { method: "POST", body: JSON.stringify({ email: nextEmail, currentPassword }) });
+      setNextEmail("");
+      onMessage("A confirmation was queued for the new email. The current address stays active until it is confirmed.");
+    } catch (cause) {
+      onMessage(cause instanceof Error ? cause.message : "Unable to start the email change.");
+    }
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Password and email</CardTitle>
+        <CardDescription>Password changes revoke every session. Email changes wait for a confirmation link.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-6 lg:grid-cols-2">
+        <form onSubmit={(event) => void changePassword(event)} className="space-y-3">
+          <Input label="Current password" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
+          <Input label="New password" type="password" minLength={14} maxLength={128} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+          <Button type="submit">Change password</Button>
+        </form>
+        <form onSubmit={(event) => void changeEmail(event)} className="space-y-3">
+          <Input label="New email" type="email" value={nextEmail} onChange={(event) => setNextEmail(event.target.value)} required />
+          <Button type="submit">Send confirmation</Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

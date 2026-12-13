@@ -28,5 +28,6 @@ export function LoginForm(){
     <label className="block text-sm font-medium text-slate-700">Password<input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} className="mt-1 block h-10 w-full rounded-md border border-slate-300 px-3" /></label>
     {error?<p role="alert" className="text-sm text-red-700">{error}</p>:null}
     <button disabled={busy} className="h-10 w-full rounded-md bg-slate-900 px-4 text-sm font-medium text-white disabled:opacity-60">{busy?'Signing in…':'Sign in'}</button>
+    <a href="/reset-password" className="block text-center text-sm text-slate-600 underline">Forgot password</a>
   </form>;
 }
