@@ -60,8 +60,8 @@ export function PredictionsView() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Prediction history"
-        description="Validated model outputs and human reviews stored for this institution. Rule-based risk analysis is separate. This page does not generate a prediction from an unvalidated model."
+        title="AI/ML Prediction"
+        description="Review an experimental result for one student. Stored institutional records are listed separately and stay hidden until a model is approved."
       />
       <CandidatePredictionPanel />
       <MlStatusCard />

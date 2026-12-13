@@ -33,13 +33,27 @@ export function formatFeaturePercent(value: number | null | undefined): string {
 }
 
 export function formatPredictedOutcome(outcome: string | null | undefined): string {
-  if (outcome === "0") return "0 — not classified as retrospective course failure";
-  if (outcome === "1") return "1 — classified as retrospective course failure";
-  if (outcome == null || outcome === "") return "No records available";
+  if (outcome === "0") return "Not flagged for course failure";
+  if (outcome === "1") return "Flagged for course failure";
+  if (outcome == null || outcome === "") return "Not available";
   return outcome;
 }
 
 export function candidateStatusLabel(status: string, validated: boolean | undefined): string {
   if (validated === true && status === "validated") return "Validated";
-  return "Candidate / Unvalidated — Demo Only";
+  if (status === "candidate_unavailable" || status === "insufficient_data") return "Pending validation";
+  return "Experimental model";
+}
+
+const TARGET_LABELS: Record<string, string> = {
+  retrospective_course_failure: "Past course failure",
+  next_semester_course_failure: "Next-semester course failure",
+  academic_performance_decline: "Academic performance",
+  student_dropout_risk: "Continued enrollment",
+  future_gpa: "Future GPA",
+};
+
+export function friendlyPredictionTarget(target: string | null | undefined): string {
+  if (!target) return "Academic outcome";
+  return TARGET_LABELS[target] ?? target.replaceAll("_", " ");
 }

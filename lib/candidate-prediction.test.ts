@@ -21,8 +21,10 @@ describe("candidate prediction display", () => {
   });
 
   it("labels the retrospective class without calling the model validated", () => {
-    assert.equal(formatPredictedOutcome("0"), "0 — not classified as retrospective course failure");
-    assert.equal(formatPredictedOutcome("1"), "1 — classified as retrospective course failure");
-    assert.equal(candidateStatusLabel("candidate_unvalidated", false), "Candidate / Unvalidated — Demo Only");
+    assert.equal(formatPredictedOutcome("0"), "Not flagged for course failure");
+    assert.equal(formatPredictedOutcome("1"), "Flagged for course failure");
+    assert.equal(candidateStatusLabel("candidate_unvalidated", false), "Experimental model");
+    assert.equal(candidateStatusLabel("candidate_unavailable", false), "Pending validation");
+    assert.notEqual(candidateStatusLabel("candidate_unvalidated", false), "Validated");
   });
 });

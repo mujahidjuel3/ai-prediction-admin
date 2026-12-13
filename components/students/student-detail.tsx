@@ -378,11 +378,11 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>AI/ML prediction</CardTitle>
-              <CardDescription>The candidate score below is unvalidated and for admin demo review only. Institutional targets stay unavailable until a model is approved.</CardDescription>
+              <CardTitle>AI/ML Prediction</CardTitle>
+              <CardDescription>An experimental estimate of past course failure. It is pending validation and is not shown to the student.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <CandidatePredictionPanel studentId={studentId} />
+            <CardContent className="space-y-5">
+              <CandidatePredictionPanel studentId={studentId} embedded />
               <MlStudentSection studentId={studentId} />
               <p className="mt-3 text-sm text-slate-700"><a className="underline" href={`/academic-records?studentId=${encodeURIComponent(student.studentNumber)}`}>Edit authorized academic records for this student</a></p>
             </CardContent>

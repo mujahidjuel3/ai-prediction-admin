@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { apiGet, apiPost } from "@/lib/api";
+import { friendlyPredictionTarget } from "@/lib/candidate-prediction";
 import { useEffect, useState } from "react";
 
 const MESSAGE = "AI/ML model is not available yet. Validated historical academic data is required before predictions can be generated.";
@@ -46,7 +47,7 @@ export function MlStatusCard() {
 
   return (
     <Card className="space-y-3 p-4">
-      <h2 className="text-lg font-semibold leading-6 text-slate-900">AI/ML prediction engine</h2>
+      <h2 className="text-lg font-semibold leading-6 text-slate-900">Model readiness</h2>
       <p className="text-sm leading-5 text-slate-700">{report?.disclaimer ?? MESSAGE}</p>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       {report ? (
@@ -83,7 +84,7 @@ export function MlStudentSection({ studentId }: { studentId: string }) {
           setDisclaimer(response.data.disclaimer || MESSAGE);
           setRows(response.data.predictions);
         })
-        .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Unable to load AI/ML prediction status."));
+        .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "The prediction status could not be loaded."));
     }, 0);
     return () => window.clearTimeout(timer);
   }, [studentId]);
@@ -92,20 +93,29 @@ export function MlStudentSection({ studentId }: { studentId: string }) {
     <div className="space-y-2 text-sm leading-5 text-slate-700">
       <p>{disclaimer}</p>
       {error ? <p role="alert" className="text-danger">{error}</p> : null}
-      {rows?.map((row) => (
-        <div key={row.predictionTarget} className="border-t border-slate-100 py-2">
-          <p className="font-medium text-slate-900">{row.predictionTarget}</p>
-          <p>Status: {row.modelStatus}</p>
-          <p>Predicted outcome: {row.predictedOutcome ?? "No records available"}</p>
-          <p>Probability: {row.probability == null ? "No records available" : row.probability}</p>
-          <p>Confidence: {row.confidence == null ? "No records available" : row.confidence}</p>
-          <p>Model version: {row.modelVersion ?? "No validated model"}</p>
-          <p>Generated: {row.generatedAt ? new Date(row.generatedAt).toLocaleString() : "No records available"}</p>
-          <p>Top factors: {row.topFactors.length ? row.topFactors.join(", ") : "No records available"}</p>
-          <p>Explanation: {row.explanation.length ? row.explanation.join(" ") : "No records available"}</p>
-          {row.dataQuality.missingFeatures.length ? <p>Missing: {row.dataQuality.missingFeatures.join(", ")}</p> : null}
-        </div>
-      ))}
+      {rows?.map((row) => {
+        const approved = row.modelStatus === "validated" && typeof row.probability === "number";
+        const probability = typeof row.probability === "number" ? `${(row.probability * 100).toFixed(2)}%` : "Not available";
+        return (
+          <div key={row.predictionTarget} className="rounded-md border border-slate-200 px-3 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-medium text-slate-900">{friendlyPredictionTarget(row.predictionTarget)}</p>
+              <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${approved ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-100 text-slate-700 ring-slate-200"}`}>
+                {approved ? "Validated" : "Pending validation"}
+              </span>
+            </div>
+            {approved ? (
+              <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div><dt className="text-xs text-slate-500">Probability</dt><dd className="font-semibold text-slate-900">{probability}</dd></div>
+                <div><dt className="text-xs text-slate-500">Outcome</dt><dd className="font-semibold text-slate-900">{row.predictedOutcome ?? "Not available"}</dd></div>
+                <div><dt className="text-xs text-slate-500">Model version</dt><dd className="break-all font-semibold text-slate-900">{row.modelVersion ?? "Not assigned"}</dd></div>
+              </dl>
+            ) : (
+              <p className="mt-2 text-slate-600">A score will appear here after this question is approved.</p>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
