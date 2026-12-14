@@ -2,13 +2,17 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
+import { isRecipientEmail, recipientLabel } from "@/lib/risk-email-recipient";
+import { useState } from "react";
 
 export interface RiskEmailPreviewView {
   canSend: boolean;
   blockReasons: string[];
   studentName: string | null;
   recipient: string | null;
+  recipientStatus?: "ready" | "missing" | "opted_out" | null;
   termLabel: string | null;
   classification: string | null;
   attendancePercent: number | null;
@@ -79,6 +83,8 @@ export function RiskEmailPanel({
   onOpen,
   onClose,
   onConfirm,
+  onApplyRecipient,
+  applyingRecipient = false,
 }: {
   gateReasons: string[];
   canOpenPreview: boolean;
@@ -92,8 +98,22 @@ export function RiskEmailPanel({
   onOpen: () => void;
   onClose: () => void;
   onConfirm: () => void;
+  onApplyRecipient?: (email: string) => void;
+  applyingRecipient?: boolean;
 }) {
+  const [draft, setDraft] = useState("");
+  const [draftError, setDraftError] = useState("");
   const confirmVisible = Boolean(preview?.canSend);
+  const destination = preview?.recipientStatus === "ready" ? preview.recipient : null;
+  function applyDraft() {
+    if (!onApplyRecipient) return;
+    if (!isRecipientEmail(draft)) {
+      setDraftError("Enter a valid recipient email address.");
+      return;
+    }
+    setDraftError("");
+    onApplyRecipient(draft.trim().toLowerCase());
+  }
   return (
     <div className="space-y-2">
       {gateReasons.map((reason) => <p key={reason}>{reason}</p>)}
@@ -111,7 +131,14 @@ export function RiskEmailPanel({
         {preview ? (
           <div className="space-y-2 text-sm leading-5 text-slate-700">
             <p>Student: {preview.studentName ?? "No records available"}</p>
-            <p>Recipient: {preview.recipient ?? "No records available"}</p>
+            <p>Recipient: {recipientLabel(preview.recipient, preview.recipientStatus)}</p>
+            {destination ? <p>This alert will be sent to {destination}.</p> : null}
+            {onApplyRecipient ? (
+              <div className="space-y-2 rounded-md border border-slate-200 p-3">
+                <Input id="alert-recipient-email" label="Enter recipient email address" type="email" autoComplete="email" value={draft} error={draftError} hint="Used only for this alert. The registered student email is not changed." onChange={(event) => setDraft(event.target.value)} />
+                <Button type="button" variant="outline" disabled={applyingRecipient || sending} onClick={applyDraft}>{preview.recipientStatus === "missing" ? "Add Recipient Email" : "Use this address for this alert"}</Button>
+              </div>
+            ) : null}
             <p>Term: {preview.termLabel ?? "No records available"}</p>
             <p>Risk category: {preview.classification ?? "No records available"}</p>
             <p>Attendance: {preview.attendancePercent == null ? "No records available" : `${preview.attendancePercent}%`}</p>

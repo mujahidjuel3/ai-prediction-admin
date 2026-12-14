@@ -90,6 +90,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
   const [emailOpen, setEmailOpen] = useState(false);
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailSending, setEmailSending] = useState(false);
+  const [emailApplying, setEmailApplying] = useState(false);
   const [emailPreview, setEmailPreview] = useState<RiskEmailPreview | null>(null);
   const [emailError, setEmailError] = useState("");
   const [emailResult, setEmailResult] = useState("");
@@ -127,19 +128,35 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
   });
   const canOfferSend = gateReasons.length === 0;
 
-  async function openAlertEmail(termId: string) {
-    setEmailOpen(true);
+  async function loadAlertEmail(termId: string, recipientEmail?: string) {
     emailKey.current = crypto.randomUUID();
-    setEmailPreview(null);
     setEmailError("");
     setEmailResult("");
     setEmailLoading(true);
     try {
-      setEmailPreview((await apiGet<RiskEmailPreview>(`/academic-risk/students/${encodeURIComponent(studentId)}/email-preview?termId=${encodeURIComponent(termId)}`)).data);
+      const query = new URLSearchParams({ termId });
+      if (recipientEmail) query.set("recipientEmail", recipientEmail);
+      setEmailPreview((await apiGet<RiskEmailPreview>(`/academic-risk/students/${encodeURIComponent(studentId)}/email-preview?${query.toString()}`)).data);
     } catch (cause) {
       setEmailError(cause instanceof Error ? cause.message : "Unable to preview the risk alert email.");
     } finally {
       setEmailLoading(false);
+    }
+  }
+
+  async function openAlertEmail(termId: string) {
+    setEmailOpen(true);
+    setEmailPreview(null);
+    await loadAlertEmail(termId);
+  }
+
+  async function applyAlertRecipient(email: string) {
+    if (!alertTermId) return;
+    setEmailApplying(true);
+    try {
+      await loadAlertEmail(alertTermId, email);
+    } finally {
+      setEmailApplying(false);
     }
   }
 
@@ -154,7 +171,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
       const response = await apiRequest<RiskEmailSendResult>(`/academic-risk/students/${encodeURIComponent(studentId)}/send-alert-email`, {
         method: "POST",
         headers: { "Idempotency-Key": idempotencyKey },
-        body: JSON.stringify({ termId: alertTermId, alertId: emailPreview.alertId, confirm: true, previewHash: emailPreview.previewHash }),
+        body: JSON.stringify({ termId: alertTermId, alertId: emailPreview.alertId, confirm: true, previewHash: emailPreview.previewHash, recipientEmail: emailPreview.recipient }),
       });
       const delivery = response.data.emailDelivery;
       setEmailResult(riskEmailResultMessage({
@@ -355,6 +372,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
                       blockReasons: emailPreview.blockReasons,
                       studentName: emailPreview.studentName,
                       recipient: emailPreview.recipient,
+                      recipientStatus: emailPreview.recipientStatus,
                       termLabel: emailPreview.termLabel,
                       classification: emailPreview.classification,
                       attendancePercent: emailPreview.attendance.percent,
@@ -371,6 +389,8 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
                     onOpen={() => void openAlertEmail(alertTermId)}
                     onClose={() => { if (!emailSending) setEmailOpen(false); }}
                     onConfirm={() => void confirmAlertEmail()}
+                    onApplyRecipient={(email) => void applyAlertRecipient(email)}
+                    applyingRecipient={emailApplying}
                   />
                 </>
               )}
