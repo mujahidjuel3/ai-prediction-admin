@@ -3,8 +3,8 @@
 import { apiRequest, ApiError } from "@/lib/api";
 import { FormEvent, useState } from "react";
 
-export function TokenFlow({ title, description, mode }: { title: string; description: string; mode: "accept" | "reset" | "verify" | "confirm-email" | "forgot" }) {
-  const [token, setToken] = useState("");
+export function TokenFlow({ title, description, mode, initialToken = "" }: { title: string; description: string; mode: "accept" | "reset" | "verify" | "confirm-email" | "forgot"; initialToken?: string }) {
+  const [token, setToken] = useState(initialToken);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
